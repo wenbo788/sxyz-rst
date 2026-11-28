@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>管理面板 · 单县一中资源站</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body data-page="admin">
+    <script src="https://cdn.bootcss.com/vue/2.6.11/vue.min.js"></script>
+    <script src="https://lab.magiconch.com/nbnhhsh/nbnhhsh.user.js"></script>
+    
+<!-- ===== 侧边栏 ===== -->
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换菜单">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span class="brand-text">单县一中资源站</span>
+        </div>
+
+        <div class="sidebar-user" id="sidebarUser">
+            <div class="user-avatar" id="userAvatar"><i class="fas fa-user"></i></div>
+            <div class="user-info">
+                <div class="user-name" id="sidebarUsername">未登录</div>
+                <div class="user-role" id="sidebarUserRole">🔒 请登录</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-label">导航</div>
+            <a class="nav-item" data-page="home" href="index.html" id="navHome">
+                <i class="fas fa-home"></i>
+                <span class="nav-text">主页</span>
+                <span class="nav-badge" id="homeBadge">0</span>
+            </a>
+            <a class="nav-item" data-page="forum" href="forum.html" id="navForum">
+                <i class="fas fa-comments"></i>
+                <span class="nav-text">讨论区</span>
+                <span class="nav-badge" id="forumBadge">0</span>
+            </a>
+            <a class="nav-item" data-page="messages" href="messages.html" id="navMessages">
+                <i class="fas fa-envelope"></i>
+                <span class="nav-text">私信</span>
+                <span class="unread-dot" id="msgUnreadDot">0</span>
+                <span class="nav-badge" id="msgBadge" style="display:none;">0</span>
+            </a>
+            <a class="nav-item" data-page="files" href="files.html" id="navFiles">
+                <i class="fas fa-folder"></i>
+                <span class="nav-text">文件中心</span>
+                <span class="nav-badge" id="fileBadge">0</span>
+            </a>
+            <a class="nav-item" data-page="ostracism" href="ostracism.html" id="navOstracism">
+                <i class="fas fa-vote-yea"></i>
+                <span class="nav-text">陶片放逐</span>
+                <span class="nav-badge" id="ostracismBadge">0</span>
+            </a>
+
+            <div class="nav-label" style="margin-top:12px;">管理</div>
+            <a class="nav-item active" data-page="admin" href="admin.html" id="navAdmin" style="display:none;">
+                <i class="fas fa-shield-alt"></i>
+                <span class="nav-text">管理面板</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="nav-item" id="navLogin">
+                <i class="fas fa-sign-in-alt"></i>
+                <span class="nav-text" id="navLoginText">登录</span>
+            </div>
+            <div class="nav-item" id="navLogout" style="display:none;">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="nav-text">登出</span>
+            </div>
+        </div>
+    </aside>
+
+    
+<!-- ===== 主内容区 ===== -->
+    <main class="main-content" id="mainContent">
+
+        
+<!-- ===== 页面：管理面板 ===== -->
+        <div class="page-container active" id="pageAdmin">
+            <div class="page-header">
+                <div class="page-title">🛡️ 管理面板 <span>管理员工具</span></div>
+            </div>
+
+            <div id="reviewPanelContainer"></div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
+                <div style="background:var(--card-bg);backdrop-filter:blur(12px);border-radius:var(--border-radius);padding:20px;border:1px solid rgba(255,255,255,0.5);text-align:center;cursor:pointer;transition:var(--transition);" id="adminReviewBtn">
+                    <div style="font-size:40px;color:var(--primary);"><i class="fas fa-clipboard-check"></i></div>
+                    <div style="font-weight:600;margin-top:8px;">文件审核</div>
+                    <div style="font-size:12px;color:var(--text-light);">待审核文件</div>
+                </div>
+                <div style="background:var(--card-bg);backdrop-filter:blur(12px);border-radius:var(--border-radius);padding:20px;border:1px solid rgba(255,255,255,0.5);text-align:center;cursor:pointer;transition:var(--transition);" id="adminBanBtn">
+                    <div style="font-size:40px;color:#EF4444;"><i class="fas fa-gavel"></i></div>
+                    <div style="font-weight:600;margin-top:8px;">封禁用户</div>
+                    <div style="font-size:12px;color:var(--text-light);">管理用户权限</div>
+                </div>
+                <div style="background:var(--card-bg);backdrop-filter:blur(12px);border-radius:var(--border-radius);padding:20px;border:1px solid rgba(255,255,255,0.5);text-align:center;cursor:pointer;transition:var(--transition);" id="adminReportsBtn">
+                    <div style="font-size:40px;color:#D97706;"><i class="fas fa-flag"></i></div>
+                    <div style="font-weight:600;margin-top:8px;">举报中心</div>
+                    <div style="font-size:12px;color:var(--text-light);">处理用户举报</div>
+                </div>
+                <div style="background:var(--card-bg);backdrop-filter:blur(12px);border-radius:var(--border-radius);padding:20px;border:1px solid rgba(255,255,255,0.5);text-align:center;cursor:pointer;transition:var(--transition);" id="adminNotifBtn">
+                    <div style="font-size:40px;color:#EC4899;"><i class="fas fa-bell"></i></div>
+                    <div style="font-weight:600;margin-top:8px;">发送通知</div>
+                    <div style="font-size:12px;color:var(--text-light);">通知所有用户</div>
+                </div>
+                <div style="background:var(--card-bg);backdrop-filter:blur(12px);border-radius:var(--border-radius);padding:20px;border:1px solid rgba(255,255,255,0.5);text-align:center;cursor:pointer;transition:var(--transition);" id="adminBanRecordsBtn">
+                    <div style="font-size:40px;color:#6B7280;"><i class="fas fa-ban"></i></div>
+                    <div style="font-weight:600;margin-top:8px;">封禁记录</div>
+                    <div style="font-size:12px;color:var(--text-light);">查看历史记录</div>
+                </div>
+                <div style="background:var(--card-bg);backdrop-filter:blur(12px);border-radius:var(--border-radius);padding:20px;border:1px solid rgba(255,255,255,0.5);text-align:center;cursor:pointer;transition:var(--transition);" id="adminPermissionBtn">
+                    <div style="font-size:40px;color:var(--primary);"><i class="fas fa-user-cog"></i></div>
+                    <div style="font-weight:600;margin-top:8px;">权限管理</div>
+                    <div style="font-size:12px;color:var(--text-light);">禁言/禁私信/禁上传</div>
+                </div>
+            </div>
+        </div>
+
+        
+<!-- ===== 底部 ===== -->
+        <div class="footer">
+            <div class="footer-links">
+                <a id="showBanRecordsBtn"><i class="fas fa-ban"></i> 封禁记录</a>
+                <span style="color:var(--text-light);">·</span>
+                <span id="loginStatusText">🔒 未登录</span>
+            </div>
+            <div class="dev-credit">
+                Developed by the <a href="https://github.com/wenbo788/7.4_resource_station" target="_blank">wenbo788 Dev Team</a>
+            </div>
+            <div style="font-size:11px;color:var(--text-light);opacity:0.6;margin-top:2px;">
+                © 2026 单县一中资源站
+            </div>
+        </div>
+
+    </main>
+<!-- ===== 模态框 ===== -->
+    <div class="auth-modal-overlay" id="authModal">
+        <div class="auth-modal">
+            <button class="close-btn" id="authModalClose">&times;</button>
+            <div id="loginForm">
+                <div class="auth-title">🔐 登录</div>
+                <div class="auth-subtitle">还没有账号？<a id="switchToRegister">立即注册</a></div>
+                <div class="form-group"><label>用户名</label><input type="text" id="loginUsername" placeholder="请输入用户名" /><div class="error-text" id="loginUsernameError"></div></div>
+                <div class="form-group"><label>密码</label><input type="password" id="loginPassword" placeholder="请输入密码" /><div class="error-text" id="loginPasswordError"></div></div>
+                <button class="btn-submit" id="loginSubmitBtn">登 录</button>
+            </div>
+            <div id="registerForm" class="hidden">
+                <div class="auth-title">📝 注册</div>
+                <div class="auth-subtitle">已有账号？<a id="switchToLogin">去登录</a></div>
+                <div class="form-group"><label>用户名</label><input type="text" id="registerUsername" placeholder="请设置用户名（3-20个字符）" /><div class="error-text" id="registerUsernameError"></div></div>
+                <div class="form-group"><label>密码</label><input type="password" id="registerPassword" placeholder="请设置密码（至少6位）" /><div class="error-text" id="registerPasswordError"></div></div>
+                <div class="form-group"><label>再次输入密码</label><input type="password" id="registerPasswordConfirm" placeholder="请再次输入密码" /><div class="error-text" id="registerPasswordConfirmError"></div></div>
+                <button class="btn-submit" id="registerSubmitBtn">注 册</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="announcement-modal-overlay" id="announcementModal">
+        <div class="announcement-modal">
+            <button class="close-btn" id="announcementModalClose">&times;</button>
+            <div class="modal-title"><i class="fas fa-bullhorn"></i> 发布公告</div>
+            <div class="form-group">
+                <label>公告标题</label>
+                <input type="text" id="announcementModalTitle" placeholder="请输入公告标题..." maxlength="100" />
+            </div>
+            <div class="form-group">
+                <label>公告内容</label>
+                <textarea id="announcementModalContent" placeholder="请输入公告内容..." rows="4"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="cancel-btn" id="announcementModalCancel">取消</button>
+                <button class="submit-btn" id="announcementModalSubmit"><i class="fas fa-paper-plane"></i> 发布</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 发送私信模态框 -->
+    <div class="chat-modal-overlay" id="chatModal">
+        <div class="chat-modal">
+            <button class="close-btn" id="chatModalClose">&times;</button>
+            <div class="modal-title"><i class="fas fa-envelope"></i> 发送私信</div>
+            <div class="form-group">
+                <label>发送给</label>
+                <select id="chatTargetUser">
+                    <option value="">请选择用户...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>标题</label>
+                <input type="text" id="chatTitle" placeholder="私信标题..." maxlength="100" />
+            </div>
+            <div class="form-group">
+                <label>内容</label>
+                <textarea id="chatContent" placeholder="请输入私信内容..." rows="4"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="cancel-btn" id="chatModalCancel">取消</button>
+                <button class="submit-btn" id="chatModalSend"><i class="fas fa-paper-plane"></i> 发送</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 权限管理模态框 -->
+    <div class="auth-modal-overlay" id="permissionModal">
+        <div class="auth-modal" style="max-width:480px;">
+            <button class="close-btn" id="permissionModalClose">&times;</button>
+            <div class="modal-title" style="font-size:20px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+                <i class="fas fa-user-cog" style="color:var(--primary);"></i> 权限管理
+            </div>
+            <div class="form-group">
+                <label>目标用户</label>
+                <select id="permissionTargetUser" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-family:var(--font);outline:none;background:#f8fafc;">
+                    <option value="">请选择用户...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>操作类型</label>
+                <select id="permissionAction" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-family:var(--font);outline:none;background:#f8fafc;">
+                    <option value="grant">授予权限</option>
+                    <option value="revoke">撤销权限</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>权限类型</label>
+                <select id="permissionType" style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-family:var(--font);outline:none;background:#f8fafc;">
+                    <option value="chat">私信</option>
+                    <option value="forum">讨论区发帖/回复</option>
+                    <option value="upload">上传文件</option>
+                    <option value="download">下载文件</option>
+                    <option value="all">全部权限</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>原因（可选）</label>
+                <input type="text" id="permissionReason" placeholder="请输入原因..." style="width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;font-family:var(--font);outline:none;background:#f8fafc;">
+            </div>
+            <div class="modal-actions" style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+                <button class="cancel-btn" id="permissionModalCancel" style="padding:8px 24px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);background:#F1F3F5;color:var(--text-secondary);">取消</button>
+                <button class="submit-btn" id="permissionModalSubmit" style="padding:8px 24px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font);background:var(--gradient);color:#fff;">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal-box">
+            <div class="modal-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <h3>确认删除</h3>
+            <p id="deleteModalMsg">确定要删除此文件吗？</p>
+            <div class="modal-actions"><button class="cancel-btn" id="modalCancelBtn">取消</button><button class="confirm-btn" id="modalConfirmBtn">确认删除</button></div>
+        </div>
+    </div>
+
+    <div class="delete-announcement-modal-overlay" id="deleteAnnouncementModal">
+        <div class="delete-announcement-modal">
+            <div class="modal-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <h3>确认删除公告</h3>
+            <p id="deleteAnnouncementMsg">确定要删除此公告吗？</p>
+            <div class="modal-actions"><button class="cancel-btn" id="deleteAnnouncementCancelBtn">取消</button><button class="confirm-btn" id="deleteAnnouncementConfirmBtn">确认删除</button></div>
+        </div>
+    </div>
+
+    <div class="ban-records-modal-overlay" id="banRecordsModal">
+        <div class="ban-records-modal">
+            <button class="close-btn" id="banRecordsModalClose">&times;</button>
+            <div class="modal-title"><i class="fas fa-ban"></i> 封禁记录 <span style="font-size:14px;font-weight:400;color:var(--text-light);" id="banRecordsCount"></span></div>
+            <div class="ban-records-list" id="banRecordsList"></div>
+            <div class="modal-actions"><button id="banRecordsModalCloseBtn">关闭</button></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
