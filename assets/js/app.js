@@ -114,6 +114,14 @@
             if (PAGE_KEY === 'ostracism') {
                 Promise.resolve().then(() => renderOstracism()).catch(err => console.warn('陶片放逐渲染失败:', err));
             }
+
+            if (PAGE_KEY === 'user') {
+                Promise.resolve().then(() => renderUserDetail()).catch(err => console.warn('用户详情渲染失败:', err));
+                const refreshBtn = byId('refreshUserBtn');
+                if (refreshBtn && refreshBtn.addEventListener) {
+                    refreshBtn.addEventListener('click', function () { renderUserDetail(); });
+                }
+            }
         }
 
         // ========================================================================
@@ -1559,8 +1567,8 @@ async function renderAnnouncements() {
                     '</div><span class="file-category-tag ' + catColor + '">📂 ' + category +
                     '</span><div class="file-meta"><span>' + formatSize(file.file_size) + '</span><span>' +
                     formatTime(file.created_at) + '</span></div><div class="file-uploader">' + uploaderIcon +
-                    ' <span class="uploader-name ' + uploaderColorClass + '">' + escapeHtml(uploaderName) +
-                    '</span>' + uploaderTag +
+                    ' <a class="uploader-name user-link ' + uploaderColorClass + '" href="user.html?u=' +
+                    encodeURIComponent(uploaderName) + '" title="查看 ' + escapeHtml(uploaderName) + ' 的主页">' + escapeHtml(uploaderName) + '</a>' + uploaderTag +
                     '</div><div class="file-actions">' +
                     (canDownload ? '<button class="download-btn" data-id="' + file.id +
                         '"><i class="fas fa-download"></i> 下载</button>' : '<button disabled style="flex:1;padding:6px 0;border:none;border-radius:8px;font-size:12px;font-weight:500;cursor:not-allowed;font-family:var(--font);background:rgba(156,163,175,0.1);color:#9CA3AF;">⛔ 已禁用</button>'
@@ -1762,8 +1770,8 @@ async function renderForum() {
                 '';
             const rawContent = encodeURIComponent(post.content);
             html += '<div class="forum-post-modern ' + (isHidden ? 'forum-hidden' : '') + '" data-id="' +
-                post.id + '"><div class="post-header"><div class="post-author"><span class="' +
-                authorColorClass + '">' + escapeHtml(post.author) + '</span> ' + authorTag +
+                post.id + '"><div class="post-header"><div class="post-author"><a class="user-link ' +
+                authorColorClass + '" href="user.html?u=' + encodeURIComponent(post.author) + '" title="查看 ' + escapeHtml(post.author) + ' 的主页">' + escapeHtml(post.author) + '</a> ' + authorTag +
                 '</div><span class="post-time">' + formatTime(post.created_at) +
                 '</span></div><div class="post-title">' + escapeHtml(post.title) +
                 '</div><div class="post-content markdown-body" data-render="true" data-raw="' +
@@ -2067,6 +2075,224 @@ async function renderForum() {
         // ========================================================================
         //  🔥 核心：并行刷新所有数据
         // ========================================================================
+        // ========================================================================
+        //  用户详情页（user.html?u=<用户名> 或 /user/<用户名>）
+        //  数据全部来自已有的 users / files / forum_posts / user_bans 表，
+        //  不新增任何接口，也不改动其他页面的行为。
+        // ========================================================================
+
+        // 从三种形式里取用户名：/user/<name>、user.html?u=<name>、?user=<name>
+        function getTargetUsernameFromUrl() {
+            const search = new URLSearchParams(window.location.search);
+            const q = search.get('u') || search.get('user') || search.get('username');
+            if (q) return q.trim();
+
+            const path = window.location.pathname;
+            const m = path.match(/\/user\/([^\/]+)\/?$/);
+            if (m) {
+                try { return decodeURIComponent(m[1]).trim(); } catch (e) { return m[1].trim(); }
+            }
+            return '';
+        }
+
+        // 相对时间：刚刚 / N 分钟前 / N 小时前 / N 天前 / 具体日期
+        function relativeTime(iso) {
+            if (!iso) return '—';
+            const then = new Date(iso).getTime();
+            if (isNaN(then)) return '—';
+            const diff = Date.now() - then;
+            if (diff < 0) return formatTime(iso);
+            const min = Math.floor(diff / 60000);
+            if (min < 1) return '刚刚';
+            if (min < 60) return min + ' 分钟前';
+            const hour = Math.floor(min / 60);
+            if (hour < 24) return hour + ' 小时前';
+            const day = Math.floor(hour / 24);
+            if (day < 30) return day + ' 天前';
+            return formatTime(iso);
+        }
+
+        const ROLE_META = {
+            owner:    { label: '站长',   icon: 'fa-crown',        cls: 'role-owner' },
+            official: { label: '官方',   icon: 'fa-certificate',  cls: 'role-official' },
+            teacher:  { label: '教师',   icon: 'fa-chalkboard-teacher', cls: 'role-teacher' },
+            vip:      { label: 'VIP',    icon: 'fa-star',         cls: 'role-vip' },
+            admin:    { label: '管理员', icon: 'fa-shield-alt',   cls: 'role-admin' },
+            user:     { label: '普通用户', icon: 'fa-user',       cls: 'role-user' }
+        };
+
+        function roleBadgeHtml(role) {
+            const meta = ROLE_META[role] || ROLE_META.user;
+            return '<span class="user-role-badge ' + meta.cls + '"><i class="fas ' + meta.icon + '"></i> ' +
+                meta.label + '</span>';
+        }
+
+        // 结算某用户在所有帖子里被回复的次数（replies 是 JSON 数组）
+        function countRepliesBy(forumPosts, username) {
+            let n = 0;
+            (forumPosts || []).forEach(function (post) {
+                let replies = post.replies;
+                if (typeof replies === 'string') {
+                    try { replies = JSON.parse(replies); } catch (e) { replies = []; }
+                }
+                if (!Array.isArray(replies)) return;
+                replies.forEach(function (r) {
+                    const author = r && (r.author || r.username || r.user);
+                    if (author && author === username) n++;
+                });
+            });
+            return n;
+        }
+
+        function sortByCreatedDesc(list) {
+            return (list || []).slice().sort(function (a, b) {
+                const ta = new Date(a && a.created_at || 0).getTime() || 0;
+                const tb = new Date(b && b.created_at || 0).getTime() || 0;
+                return tb - ta;
+            });
+        }
+
+        async function renderUserDetail() {
+            const loadingEl = byId('userLoading');
+            const errorEl = byId('userError');
+            const contentEl = byId('userContent');
+
+            const username = getTargetUsernameFromUrl();
+            if (!username) {
+                loadingEl.style.display = 'none';
+                errorEl.style.display = '';
+                byId('userErrorTitle').textContent = '缺少用户名';
+                byId('userErrorMessage').textContent = '链接里没有指定用户，请从讨论区或文件列表点击用户名进入。';
+                return;
+            }
+
+            byId('userPageSubtitle').textContent = username;
+            document.title = username + ' · 用户详情 · 单县一中资源站';
+
+            try {
+                // 1) 查用户（只取公开字段，绝不请求 password_hash）
+                const users = await supabaseRequest('/users?username=eq.' +
+                    encodeURIComponent(username) + '&select=id,username');
+                const user = (Array.isArray(users) && users.length > 0) ? users[0] : null;
+
+                if (!user) {
+                    loadingEl.style.display = 'none';
+                    errorEl.style.display = '';
+                    byId('userErrorTitle').textContent = '找不到用户「' + username + '」';
+                    byId('userErrorMessage').textContent = '该账号可能不存在或已被删除。';
+                    return;
+                }
+
+                // 2) 并发拉取关联数据
+                const [filesRes, postsRes, bansRes] = await Promise.all([
+                    supabaseRequest('/files?order=created_at.desc').catch(function () { return []; }),
+                    supabaseRequest('/forum_posts?order=created_at.desc').catch(function () { return []; }),
+                    supabaseRequest('/user_bans?user_id=eq.' + user.id).catch(function () { return []; })
+                ]);
+
+                const allFiles = Array.isArray(filesRes) ? filesRes : [];
+                const allPosts = Array.isArray(postsRes) ? postsRes : [];
+                const bans = Array.isArray(bansRes) ? bansRes : [];
+
+                const myFiles = sortByCreatedDesc(allFiles.filter(function (f) {
+                    return f && f.uploaded_by === username;
+                }));
+                const myPosts = sortByCreatedDesc(allPosts.filter(function (p) {
+                    return p && p.author === username;
+                }));
+
+                const role = getRole(username);
+                const banned = bans.length > 0 && bans[0].is_banned === true;
+
+                // 3) 资料卡
+                byId('userProfileName').textContent = user.username;
+                byId('userProfileAvatar').textContent = user.username.charAt(0).toUpperCase();
+
+                let badges = roleBadgeHtml(role);
+                if (banned) badges += '<span class="user-role-badge role-banned"><i class="fas fa-ban"></i> 已封禁</span>';
+                if (username === getCurrentUser()) badges += '<span class="user-role-badge role-self"><i class="fas fa-user-check"></i> 这是你</span>';
+                byId('userProfileBadges').innerHTML = badges;
+
+                byId('userProfileMeta').innerHTML =
+                    '<span><i class="fas fa-hashtag"></i> ID ' + escapeHtml(String(user.id)) + '</span>';
+
+                // 4) 统计
+                byId('statFiles').textContent = myFiles.length;
+                byId('statPosts').textContent = myPosts.length;
+                byId('statReplies').textContent = countRepliesBy(allPosts, username);
+                byId('statBans').textContent = bans.length;
+
+                // 5) 账户信息表
+                const lastActive = myFiles.length || myPosts.length
+                    ? [myFiles[0] && myFiles[0].created_at, myPosts[0] && myPosts[0].created_at]
+                        .filter(Boolean).sort().pop()
+                    : null;
+
+                const rows = [
+                    ['用户名', escapeHtml(user.username)],
+                    ['用户 ID', escapeHtml(String(user.id))],
+                    ['身份', roleBadgeHtml(role)],
+                    ['账号状态', banned
+                        ? '<span style="color:#dc2626;font-weight:600;">已封禁</span>'
+                        : '<span style="color:#059669;font-weight:600;">正常</span>'],
+                    ['上传文件', myFiles.length + ' 个'],
+                    ['发帖数', myPosts.length + ' 篇'],
+                    ['最近活跃', lastActive ? relativeTime(lastActive) + '（' + formatTime(lastActive) + '）' : '暂无记录']
+                ];
+                byId('userDetailRows').innerHTML = rows.map(function (r) {
+                    return '<div class="user-detail-row"><span class="user-detail-key">' + r[0] +
+                        '</span><span class="user-detail-value">' + r[1] + '</span></div>';
+                }).join('');
+
+                // 6) 最近上传（最多 10 个）
+                const fileListEl = byId('userFileList');
+                byId('userFilesCount').textContent = myFiles.length ? '共 ' + myFiles.length + ' 个' : '';
+                if (myFiles.length === 0) {
+                    fileListEl.innerHTML = '<div class="user-empty"><i class="fas fa-folder-open"></i><p>还没有上传过文件</p></div>';
+                } else {
+                    fileListEl.innerHTML = myFiles.slice(0, 10).map(function (f) {
+                        const name = f.file_name || f.name || '未命名文件';
+                        const size = typeof f.file_size === 'number' ? formatSize(f.file_size) : (f.file_size || '');
+                        return '<div class="user-file-item">' +
+                            '<i class="fas fa-file"></i>' +
+                            '<span class="user-file-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</span>' +
+                            '<span class="user-file-cat">' + escapeHtml(f.category || '未分类') + '</span>' +
+                            '<span class="user-file-size">' + escapeHtml(String(size)) + '</span>' +
+                            '<span class="user-file-time">' + escapeHtml(relativeTime(f.created_at)) + '</span>' +
+                            '</div>';
+                    }).join('');
+                }
+
+                // 7) 讨论区帖子（最多 10 篇）
+                const postListEl = byId('userPostList');
+                byId('userPostsCount').textContent = myPosts.length ? '共 ' + myPosts.length + ' 篇' : '';
+                if (myPosts.length === 0) {
+                    postListEl.innerHTML = '<div class="user-empty"><i class="fas fa-comments"></i><p>还没有在讨论区发过帖</p></div>';
+                } else {
+                    postListEl.innerHTML = myPosts.slice(0, 10).map(function (p) {
+                        const title = p.title || '（无标题）';
+                        let replies = p.replies;
+                        if (typeof replies === 'string') { try { replies = JSON.parse(replies); } catch (e) { replies = []; } }
+                        const replyCount = Array.isArray(replies) ? replies.length : 0;
+                        return '<a class="user-post-item" href="forum.html#post-' + encodeURIComponent(p.id) + '">' +
+                            '<span class="user-post-title">' + escapeHtml(title) + '</span>' +
+                            '<span class="user-post-replies"><i class="fas fa-comment"></i> ' + replyCount + '</span>' +
+                            '<span class="user-post-time">' + escapeHtml(relativeTime(p.created_at)) + '</span>' +
+                            '</a>';
+                    }).join('');
+                }
+
+                loadingEl.style.display = 'none';
+                contentEl.style.display = '';
+            } catch (err) {
+                console.error('用户详情加载失败:', err);
+                loadingEl.style.display = 'none';
+                errorEl.style.display = '';
+                byId('userErrorTitle').textContent = '加载失败';
+                byId('userErrorMessage').textContent = err.message || '请稍后重试。';
+            }
+        }
+
         async function refreshAll() {
             try {
                 const startTime = performance.now();

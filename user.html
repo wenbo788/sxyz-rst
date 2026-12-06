@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>用户详情 · 单县一中资源站</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body data-page="user">
+    
+<!-- ===== 侧边栏 ===== -->
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="切换菜单">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap"></i>
+            <span class="brand-text">单县一中资源站</span>
+        </div>
+
+        <div class="sidebar-user" id="sidebarUser">
+            <div class="user-avatar" id="userAvatar"><i class="fas fa-user"></i></div>
+            <div class="user-info">
+                <div class="user-name" id="sidebarUsername">未登录</div>
+                <div class="user-role" id="sidebarUserRole">🔒 请登录</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-label">导航</div>
+            <a class="nav-item" data-page="home" href="index.html" id="navHome">
+                <i class="fas fa-home"></i>
+                <span class="nav-text">主页</span>
+                <span class="nav-badge" id="homeBadge">0</span>
+            </a>
+            <a class="nav-item" data-page="forum" href="forum.html" id="navForum">
+                <i class="fas fa-comments"></i>
+                <span class="nav-text">讨论区</span>
+                <span class="nav-badge" id="forumBadge">0</span>
+            </a>
+            <a class="nav-item" data-page="messages" href="messages.html" id="navMessages">
+                <i class="fas fa-envelope"></i>
+                <span class="nav-text">私信</span>
+                <span class="unread-dot" id="msgUnreadDot">0</span>
+                <span class="nav-badge" id="msgBadge" style="display:none;">0</span>
+            </a>
+            <a class="nav-item" data-page="files" href="files.html" id="navFiles">
+                <i class="fas fa-folder"></i>
+                <span class="nav-text">文件中心</span>
+                <span class="nav-badge" id="fileBadge">0</span>
+            </a>
+            <a class="nav-item" data-page="ostracism" href="ostracism.html" id="navOstracism">
+                <i class="fas fa-vote-yea"></i>
+                <span class="nav-text">陶片放逐</span>
+                <span class="nav-badge" id="ostracismBadge">0</span>
+            </a>
+
+            <div class="nav-label" style="margin-top:12px;">管理</div>
+            <a class="nav-item" data-page="admin" href="admin.html" id="navAdmin" style="display:none;">
+                <i class="fas fa-shield-alt"></i>
+                <span class="nav-text">管理面板</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="nav-item" id="navLogin">
+                <i class="fas fa-sign-in-alt"></i>
+                <span class="nav-text" id="navLoginText">登录</span>
+            </div>
+            <div class="nav-item" id="navLogout" style="display:none;">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="nav-text">登出</span>
+            </div>
+        </div>
+    </aside>
+
+    
+    
+<!-- ===== 主内容区 ===== -->
+    <main class="main-content" id="mainContent">
+
+<!-- ===== 页面：用户详情 ===== -->
+        <div class="page-container active" id="pageUser">
+            <div class="page-header">
+                <div class="page-title">👤 用户详情 <span id="userPageSubtitle">加载中…</span></div>
+                <div class="page-actions">
+                    <button class="btn btn-outline" id="refreshUserBtn"><i class="fas fa-sync-alt"></i> 刷新</button>
+                    <a class="btn btn-outline" href="index.html"><i class="fas fa-arrow-left"></i> 返回主页</a>
+                </div>
+            </div>
+
+            <!-- 加载中 -->
+            <div id="userLoading" class="user-loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>正在加载用户信息…</p>
+            </div>
+
+            <!-- 错误状态 -->
+            <div id="userError" class="user-error" style="display:none;">
+                <i class="fas fa-user-slash"></i>
+                <h3 id="userErrorTitle">找不到该用户</h3>
+                <p id="userErrorMessage">请检查链接是否正确。</p>
+                <a class="btn btn-primary" href="index.html">返回主页</a>
+            </div>
+
+            <!-- 详情主体 -->
+            <div id="userContent" style="display:none;">
+                <!-- 资料卡 -->
+                <div class="user-profile-card">
+                    <div class="user-profile-avatar" id="userProfileAvatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-profile-main">
+                        <div class="user-profile-name" id="userProfileName">—</div>
+                        <div class="user-profile-badges" id="userProfileBadges"></div>
+                        <div class="user-profile-meta" id="userProfileMeta"></div>
+                    </div>
+                </div>
+
+                <!-- 统计 -->
+                <div class="user-stats-grid">
+                    <div class="user-stat-card">
+                        <div class="user-stat-icon" style="background:#eef2ff;color:#4f46e5;"><i class="fas fa-folder-open"></i></div>
+                        <div class="user-stat-value" id="statFiles">0</div>
+                        <div class="user-stat-label">上传文件</div>
+                    </div>
+                    <div class="user-stat-card">
+                        <div class="user-stat-icon" style="background:#ecfdf5;color:#059669;"><i class="fas fa-comments"></i></div>
+                        <div class="user-stat-value" id="statPosts">0</div>
+                        <div class="user-stat-label">讨论区帖子</div>
+                    </div>
+                    <div class="user-stat-card">
+                        <div class="user-stat-icon" style="background:#fffbeb;color:#d97706;"><i class="fas fa-reply-all"></i></div>
+                        <div class="user-stat-value" id="statReplies">0</div>
+                        <div class="user-stat-label">回复数</div>
+                    </div>
+                    <div class="user-stat-card">
+                        <div class="user-stat-icon" style="background:#fef2f2;color:#dc2626;"><i class="fas fa-gavel"></i></div>
+                        <div class="user-stat-value" id="statBans">0</div>
+                        <div class="user-stat-label">封禁记录</div>
+                    </div>
+                </div>
+
+                <!-- 详情表格 -->
+                <div class="user-detail-card">
+                    <div class="user-detail-title"><i class="fas fa-info-circle"></i> 账户信息</div>
+                    <div class="user-detail-rows" id="userDetailRows"></div>
+                </div>
+
+                <!-- 上传的文件 -->
+                <div class="user-detail-card">
+                    <div class="user-detail-title"><i class="fas fa-folder"></i> 最近上传 <span class="user-detail-count" id="userFilesCount"></span></div>
+                    <div class="user-file-list" id="userFileList"></div>
+                </div>
+
+                <!-- 讨论区帖子 -->
+                <div class="user-detail-card">
+                    <div class="user-detail-title"><i class="fas fa-comments"></i> 讨论区发帖 <span class="user-detail-count" id="userPostsCount"></span></div>
+                    <div class="user-post-list" id="userPostList"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
