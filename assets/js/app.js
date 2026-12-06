@@ -130,7 +130,7 @@
         const TEACHER_USERS = ["单县一中主任", "wql"];
         const VIP_USERS = ["TongVIP", "ACAC_100"];
         const ADMIN_USERS = ["wenbo___", "TerryGao_FireFly", "王彦锦", "单县一中主任", "陈韵如", "高正懿", "is_ware", "单县一中资源站开发组",
-            "单县一中资源站管理组", "TTT", "U_BOTE", "xiemengxi", "lyx_2013"
+            "单县一中资源站管理组", "TTT", "U_BOTE", "xiemengxi", "lyx_2013", "BaiMi"
         ];
         const CATEGORIES = ['语文', '数学', '英语', '生物', '地理', '历史', '政治', '物理', '化学', '综合', '其他'];
 
