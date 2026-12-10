@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>用户详情 · 单县一中资源站</title>
+    <meta name="robots" content="noindex, follow" />
+    <script>
+        // GitHub Pages / Nginx 之类的纯静态托管不能把 /user/<名字> 直接路由到某个文件，
+        // 所以这里用 /user/?u=<名字> 兜底：把 /user/<名字> 里的名字取出来，
+        // 再跳到 ../user.html?u=<名字>。
+        (function () {
+            var path = window.location.pathname;
+            var m = path.match(/\/user\/([^\/]+)\/?$/);
+            if (m) {
+                var name = m[1];
+                try { name = decodeURIComponent(name); } catch (e) {}
+                window.location.replace('../user.html?u=' + encodeURIComponent(name));
+                return;
+            }
+            // /user/ 后面没名字，跳到主页
+            window.location.replace('../index.html');
+        })();
+    </script>
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#4A4A6A;">
+    正在跳转到用户详情…
+</body>
+</html>
